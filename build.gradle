@@ -1,0 +1,49 @@
+plugins { id "com.android.application" }
+
+def portalUrl = (project.findProperty("portalUrl") ?: System.getenv("PORTAL_URL") ?: "https://tracker.joneja213.in").toString().replaceAll("/+\$", "")
+def appVersion = (project.findProperty("appVersion") ?: "1.0.0").toString()
+def parts = appVersion.tokenize(".").collect { it.isInteger() ? it.toInteger() : 0 } + [0, 0, 0]
+def code = parts[0] * 10000 + parts[1] * 100 + parts[2]
+def ks = System.getenv("KEYSTORE_FILE")
+
+android {
+    namespace "in.vedyam.app"
+    compileSdk 34
+    defaultConfig {
+        applicationId "in.vedyam.app"
+        minSdk 21
+        targetSdk 34
+        versionCode code < 1 ? 1 : code
+        versionName appVersion
+        buildConfigField "String", "PORTAL_URL", "\"${portalUrl}\""
+    }
+    buildFeatures { buildConfig true }
+    signingConfigs {
+        release {
+            if (ks && file(ks).exists()) {
+                storeFile file(ks)
+                storePassword System.getenv("KEYSTORE_PASSWORD")
+                keyAlias System.getenv("KEY_ALIAS")
+                keyPassword System.getenv("KEY_PASSWORD")
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig (ks && file(ks).exists()) ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation "androidx.appcompat:appcompat:1.6.1"
+    implementation "androidx.core:core:1.12.0"
+    // barcode scanning of the pallet labels; zxing core 3.3.0 keeps Android 5 (API 21) phones working
+    implementation("com.journeyapps:zxing-android-embedded:4.3.0") { transitive = false }
+    implementation "com.google.zxing:core:3.3.0"
+}
