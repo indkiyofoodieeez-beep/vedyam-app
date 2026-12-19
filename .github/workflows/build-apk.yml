@@ -27,7 +27,7 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "8.7"
+          gradle-version: "8.13"
 
       - name: Signing key
         env:
@@ -50,13 +50,16 @@ jobs:
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           if [ -z "$PORTAL_URL" ]; then echo "::error::Set the repository variable PORTAL_URL (e.g. https://tracker.joneja213.in)"; exit 1; fi
-          gradle -p vedyam_app_android assembleRelease -PappVersion="${{ inputs.version }}" -PportalUrl="$PORTAL_URL" --no-daemon
+          gradle -p vedyam_app_android assembleRelease bundleRelease -PappVersion="${{ inputs.version }}" -PportalUrl="$PORTAL_URL" --no-daemon
           mkdir -p out
           if [ "$SIGNED" = "1" ]; then n="Vedyam-${{ inputs.version }}.apk"; else n="Vedyam-${{ inputs.version }}-TEST-ONLY.apk"; fi
           cp vedyam_app_android/app/build/outputs/apk/release/*.apk "out/$n"
+          cp vedyam_app_android/app/build/outputs/bundle/release/*.aab "out/${n%.apk}.aab"
           ls -la out
 
       - uses: actions/upload-artifact@v4
         with:
           name: Vedyam-apk-${{ inputs.version }}
-          path: out/*.apk
+          path: |
+            out/*.apk
+            out/*.aab
